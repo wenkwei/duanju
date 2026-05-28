@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ai_duanju
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build: ./backend
+    ports:
+      - "8020:8020"
+    environment:
+      DUANJU_DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/ai_duanju
+      DUANJU_JWT_SECRET: ${DUANJU_JWT_SECRET:?JWT_SECRET required}
+      DUANJU_CORS_ORIGINS: ${DUANJU_CORS_ORIGINS:-http://localhost:8020}
+      DUANJU_KLING_API_KEY: ${DUANJU_KLING_API_KEY:-}
+      DUANJU_KLING_API_SECRET: ${DUANJU_KLING_API_SECRET:-}
+      DUANJU_TONGYI_API_KEY: ${DUANJU_TONGYI_API_KEY:-}
+      DUANJU_PAYMENT_APP_ID: ${DUANJU_PAYMENT_APP_ID:-}
+      DUANJU_PAYMENT_APP_SECRET: ${DUANJU_PAYMENT_APP_SECRET:-}
+      DUANJU_JWT_TTL: ${DUANJU_JWT_TTL:-86400}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
